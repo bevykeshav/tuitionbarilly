@@ -1,6 +1,9 @@
 /* photo-sync.js
-   Sends the photos you take (homework / classwork / test) to the Google Sheet,
-   so the parent app can show them. It only adds to the app, nothing else changes. */
+   1) Sends the photos you take (homework / classwork / test) to the Google Sheet,
+      so the parent app can show them.
+   2) Quick homework: tapping a subject and chapter adds only "Subject: Chapter"
+      (no extra words like "- complete the exercises").
+   It only adds to the app, nothing else changes. */
 (function(){
  var busy=false,_pput=window.pput;
  function CK(k){var p=k.split('|');return p[0]+'|'+p[1]+'|'+(p[2]||'hw')}
@@ -52,4 +55,28 @@
  if(_pull)window.pull=async function(){var r=await _pull.apply(this,arguments);sync();return r};
  window.addEventListener('online',function(){sync()});
  setTimeout(sync,3000);
+
+ // ---- Quick homework: remove the extra " - action" text ----
+ var _qh=window.quickHw;
+ if(_qh)window.quickHw=function(kind){
+  var h=_qh.apply(this,arguments);
+  if(kind!=='wk'){for(var i=0;i<QH.length;i++){var j=QH[i].lastIndexOf(' - ');if(j>0)QH[i]=QH[i].slice(0,j)}}
+  return h;
+ };
+ // keep the WhatsApp message grouped by subject even without the extra text
+ if(window.grpHw)window.grpHw=function(txt){
+  var known={};
+  SY().forEach(function(y){y.subs.forEach(function(sb){known[String(sb.n).toLowerCase()]=1})});
+  SUB().forEach(function(x){known[String(x).toLowerCase()]=1});
+  var groups=[],other=[];
+  String(txt||'').split(/\n+/).map(function(x){return x.trim()}).filter(Boolean).forEach(function(l){
+   var m=l.match(/^([^:]{1,40}):\s*(.+)$/);
+   if(m&&(/\s-\s/.test(m[2])||known[m[1].trim().toLowerCase()])){
+    var g=groups.find(function(x){return x.sub===m[1].trim()});
+    if(!g){g={sub:m[1].trim(),items:[]};groups.push(g)}
+    g.items.push(m[2].trim());
+   }else other.push(l);
+  });
+  return {groups:groups,other:other};
+ };
 })();
