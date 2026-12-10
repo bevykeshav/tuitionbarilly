@@ -3,6 +3,8 @@
       so the parent app can show them.
    2) Quick homework: tapping a subject and chapter adds only "Subject: Chapter"
       (no extra words like "- complete the exercises").
+   3) Syllabus tab: an Edit button on every syllabus in the list, and the syllabus
+      name can be edited too.
    It only adds to the app, nothing else changes. */
 (function(){
  var busy=false,_pput=window.pput;
@@ -79,4 +81,25 @@
   });
   return {groups:groups,other:other};
  };
+
+ // ---- Syllabus: Edit button in the list + editable name ----
+ var _vs=window.vSyl;
+ if(_vs)window.vSyl=function(){
+  var h=_vs.apply(this,arguments);
+  if(typeof h!=='string')return h;
+  h=h.replace(/<button class="pri" data-sopen="([^"]+)">Open<\/button>/g,'<div class="seg"><button class="on" data-sopen="$1">Open</button><button data-sedx="$1">Edit</button></div>');
+  h=h.replace(/<button class="sm" data-sopen="([^"]+)">Open<\/button>/g,'<span style="display:flex;gap:6px"><button class="sm" data-sedx="$1">Edit</button><button class="sm" data-sopen="$1">Open</button></span>');
+  if(sd&&editTxt)h=h.replace('<h2>Edit text</h2>','<h2>Edit syllabus</h2><label>Syllabus name</label><input data-sne value="'+esc(sd.name)+'">');
+  return h;
+ };
+ document.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('button');if(!b)return;
+  if(b.id==='sxapply'){var n=document.querySelector('[data-sne]');if(n&&n.value.trim()&&sd)sd.name=n.value.trim();return}
+  if(b.dataset&&b.dataset.sedx){
+   if(!okLeave())return;
+   var o=SY().find(function(x){return x.id===b.dataset.sedx});if(!o)return;
+   sylSel=o.id;sd=JSON.parse(JSON.stringify(o));sylF='all';editTxt=true;editStu=(sd.stu||[]).slice();pend=null;dirty=false;draw();
+   window.scrollTo(0,0);
+  }
+ },true);
 })();
