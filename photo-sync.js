@@ -6,6 +6,7 @@
    3) Syllabus tab: an Edit button on every syllabus in the list, and the syllabus
       name can be edited too.
    4) "Notify parent" WhatsApp message is in Hinglish.
+   5) Syllabus tab: a card to record school test (PT) marks for each student.
    It only adds to the app, nothing else changes. */
 (function(){
  var busy=false,_pput=window.pput;
@@ -91,10 +92,16 @@
   h=h.replace(/<button class="pri" data-sopen="([^"]+)">Open<\/button>/g,'<div class="seg"><button class="on" data-sopen="$1">Open</button><button data-sedx="$1">Edit</button></div>');
   h=h.replace(/<button class="sm" data-sopen="([^"]+)">Open<\/button>/g,'<span style="display:flex;gap:6px"><button class="sm" data-sedx="$1">Edit</button><button class="sm" data-sopen="$1">Open</button></span>');
   if(sd&&editTxt)h=h.replace('<h2>Edit text</h2>','<h2>Edit syllabus</h2><label>Syllabus name</label><input data-sne value="'+esc(sd.name)+'">');
+  if(!(sylSel&&sd))h+=smCard();
   return h;
  };
  document.addEventListener('click',function(e){
   var b=e.target.closest&&e.target.closest('button');if(!b)return;
+  var d=b.dataset||{};
+  if(d.smst){SM.stu=d.smst;SM.ex=null;draw();return}
+  if(d.smx!==undefined){SM.ex=d.smx==='__new'?'':d.smx;draw();return}
+  if(d.smsave){smSave();return}
+  if(d.smdel){smDel();return}
   if(b.id==='sxapply'){var n=document.querySelector('[data-sne]');if(n&&n.value.trim()&&sd)sd.name=n.value.trim();return}
   // Save pressed while the edit box is still open: apply the name, text and students first
   if(b.id==='ssv'&&sd&&editTxt){
@@ -119,4 +126,76 @@
   if(m)text='\u{1F4F1} *'+m[1]+'* ka homework bhej diya hai.\nParent app me check kar lijiye:\n'+m[2]+'\n\n- '+S.teacher+' (Tuition Teacher)';
   return _wa.call(this,st,text);
  };
+ // ---- School test marks (PT etc.): enter marks per student in the Syllabus tab ----
+ var SM={stu:'',ex:null,def:'20',msg:''};
+ function isN(v){return /^\d+(\.\d+)?$/.test(String(v).trim())}
+ function smEnt(sid){return (S.sm&&S.sm[sid])||[]}
+ function smExams(sid){var a=[];smEnt(sid).forEach(function(e){if(a.indexOf(e.ex)<0)a.push(e.ex)});return a}
+ function smCard(){
+  var stds=S.students||[];if(!stds.length)return '';
+  if(!stds.some(function(s){return s.id===SM.stu}))SM.stu=stds[0].id;
+  var exams=smExams(SM.stu);
+  if(SM.ex===null)SM.ex=exams.length?exams[exams.length-1]:'PT-1';
+  var exl=String(SM.ex).toLowerCase(),msg=SM.msg;SM.msg='';
+  var cur=smEnt(SM.stu).filter(function(e){return e.ex.toLowerCase()===exl});
+  var saved={};cur.forEach(function(e){saved[e.sub]=e});
+  var subs=SUB().slice();cur.forEach(function(e){if(subs.indexOf(e.sub)<0)subs.push(e.sub)});
+  var tot=0,out=0;cur.forEach(function(e){if(isN(e.mk)&&isN(e.out)){tot+=+e.mk;out+=+e.out}});
+  var chips=stds.map(function(s){return '<button class="chip '+(s.id===SM.stu?'on':'')+'" data-smst="'+esc(s.id)+'">'+esc(s.name)+'</button>'}).join('');
+  var xch=exams.map(function(x){return '<button class="chip '+(x.toLowerCase()===exl?'on':'')+'" data-smx="'+esc(x)+'">'+esc(x)+'</button>'}).join('')+'<button class="chip" data-smx="__new">+ New exam</button>';
+  var rows=subs.map(function(sb){
+   var e=saved[sb]||{};
+   return '<div class="row" data-smrow="'+esc(sb)+'"><div style="min-width:78px">'+esc(sb)+'</div><input data-smm inputmode="decimal" value="'+esc(e.mk||'')+'" placeholder="Marks" style="max-width:88px"><span>/</span><input data-smo inputmode="decimal" value="'+esc(e.out||'')+'" placeholder="'+esc(SM.def)+'" style="max-width:70px"></div>';
+  }).join('');
+  var other='<div class="row" data-smnew="1"><input data-sman placeholder="Other subject" style="min-width:78px"><input data-smm inputmode="decimal" placeholder="Marks" style="max-width:88px"><span>/</span><input data-smo inputmode="decimal" placeholder="'+esc(SM.def)+'" style="max-width:70px"></div>';
+  return '<div class="c" id="smcard"><h2>School test marks (PT etc.)</h2><p class="mu">Marks of the tests taken in school. Parents see them in the app (Exams tab).</p>'
+   +'<div class="chips" style="flex-wrap:wrap">'+chips+'</div>'
+   +'<label>Exam</label><div class="chips" style="flex-wrap:wrap">'+xch+'</div>'
+   +'<div class="row"><div style="flex:1"><label>Exam name</label><input data-smex value="'+esc(SM.ex)+'" placeholder="e.g. PT-1"></div><div style="flex:1"><label>Date (optional)</label><input type="date" data-smd value="'+esc((cur[0]&&cur[0].d)||'')+'"></div></div>'
+   +'<label>Marks in each subject (leave blank if not taken)</label>'+rows+other
+   +'<div class="row"><div><label>Default "out of" (used when the box is empty)</label></div><input data-smdo inputmode="decimal" value="'+esc(SM.def)+'" style="max-width:80px"></div>'
+   +(out?'<p class="mu">Saved total: <b>'+tot+'/'+out+'</b> ('+Math.round(tot*100/out)+'%)</p>':'')
+   +(msg?'<p class="mu">'+esc(msg)+'</p>':'')
+   +'<button class="pri" data-smsave="1" style="margin-top:8px">Save marks</button>'
+   +(cur.length?'<button data-smdel="1" style="margin-top:8px;width:100%">Delete this exam</button>':'')+'</div>';
+ }
+ function smSave(){
+  var q=function(s){return document.querySelector(s)};
+  var ex=(q('[data-smex]').value||'').trim();
+  if(!ex){alert('Write the exam name, e.g. PT-1');return}
+  var date=q('[data-smd]').value||'',def=(q('[data-smdo]').value||'').trim()||'20',rows=[];
+  document.querySelectorAll('#smcard [data-smrow]').forEach(function(r){
+   var sb=r.getAttribute('data-smrow'),mk=r.querySelector('[data-smm]').value.trim(),o=r.querySelector('[data-smo]').value.trim()||def;
+   if(mk)rows.push({ex:ex,sub:sb,mk:mk,out:o,d:date});
+  });
+  var nr=q('#smcard [data-smnew]');
+  if(nr){
+   var nn=nr.querySelector('[data-sman]').value.trim(),nm=nr.querySelector('[data-smm]').value.trim(),no=nr.querySelector('[data-smo]').value.trim()||def;
+   if(nn&&nm)rows.push({ex:ex,sub:nn,mk:nm,out:no,d:date});
+  }
+  if(!rows.length){alert('Enter marks for at least one subject');return}
+  var bad=rows.find(function(e){return isN(e.mk)&&isN(e.out)&&+e.mk>+e.out});
+  if(bad){alert(bad.sub+': marks are more than the "out of" value');return}
+  S.sm=S.sm||{};
+  var arr=S.sm[SM.stu]||[],exl=ex.toLowerCase(),old=String(SM.ex||''),oldl=old.toLowerCase(),drop=[exl];
+  // the exam name was changed: rename it, or keep the old one and add a new exam
+  if(old&&oldl!==exl&&arr.some(function(e){return e.ex.toLowerCase()===oldl})){
+   if(confirm('Rename "'+old+'" to "'+ex+'"?\nOK = rename. Cancel = keep "'+old+'" and save this as a new exam.'))drop.push(oldl);
+  }
+  var idx=arr.findIndex(function(e){return drop.indexOf(e.ex.toLowerCase())>=0});
+  var rest=arr.filter(function(e){return drop.indexOf(e.ex.toLowerCase())<0});
+  if(idx<0||idx>rest.length)idx=rest.length;
+  rest.splice.apply(rest,[idx,0].concat(rows));
+  S.sm[SM.stu]=rest;
+  SM.ex=ex;SM.def=def;SM.msg='Saved';
+  store();draw();
+ }
+ function smDel(){
+  var ex=SM.ex;if(!ex)return;
+  var st=(S.students||[]).find(function(s){return s.id===SM.stu});
+  if(!confirm('Delete '+ex+' marks of '+(st?st.name:'this student')+'?'))return;
+  var exl=String(ex).toLowerCase();
+  S.sm[SM.stu]=smEnt(SM.stu).filter(function(e){return e.ex.toLowerCase()!==exl});
+  SM.ex=null;store();draw();
+ }
 })();
