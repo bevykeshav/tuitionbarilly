@@ -95,6 +95,14 @@
  document.addEventListener('click',function(e){
   var b=e.target.closest&&e.target.closest('button');if(!b)return;
   if(b.id==='sxapply'){var n=document.querySelector('[data-sne]');if(n&&n.value.trim()&&sd)sd.name=n.value.trim();return}
+  // Save pressed while the edit box is still open: apply the name, text and students first
+  if(b.id==='ssv'&&sd&&editTxt){
+   var n2=document.querySelector('[data-sne]');if(n2&&n2.value.trim())sd.name=n2.value.trim();
+   var x2=document.querySelector('[data-sxe]');
+   if(x2){var ns=parseSyl(x2.value,sd.subs);if(ns.length)sd.subs=ns;sd.stu=editStu.slice()}
+   editTxt=false;
+   return;
+  }
   if(b.dataset&&b.dataset.sedx){
    if(!okLeave())return;
    var o=SY().find(function(x){return x.id===b.dataset.sedx});if(!o)return;
