@@ -5,6 +5,7 @@
       (no extra words like "- complete the exercises").
    3) Syllabus tab: an Edit button on every syllabus in the list, and the syllabus
       name can be edited too.
+   4) "Notify parent" WhatsApp message is in Hinglish.
    It only adds to the app, nothing else changes. */
 (function(){
  var busy=false,_pput=window.pput;
@@ -110,4 +111,12 @@
    window.scrollTo(0,0);
   }
  },true);
+
+ // ---- "Notify parent" message in Hinglish ----
+ var _wa=window.waOpen;
+ if(_wa)window.waOpen=function(st,text){
+  var m=String(text).match(/^\u{1F4F1} \*(.+)\* - record updated\n[\s\S]*?\n(https?:\/\/\S+)\s*$/u);
+  if(m)text='\u{1F4F1} *'+m[1]+'* ka homework bhej diya hai.\nParent app me check kar lijiye:\n'+m[2]+'\n\n- '+S.teacher+' (Tuition Teacher)';
+  return _wa.call(this,st,text);
+ };
 })();
