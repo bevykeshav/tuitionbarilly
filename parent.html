@@ -57,6 +57,9 @@ details{margin:4px 0}summary{cursor:pointer;padding:4px 0}
 .cal[data-cd]{cursor:pointer}
 .lg{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;font-size:12px;color:var(--mu)}
 .lg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px;border:1px solid var(--ln)}
+.tb{width:100%;border-collapse:collapse;font-size:13px}
+.tb th,.tb td{border-bottom:1px solid var(--ln);padding:6px 4px;text-align:center}
+.tb th:first-child,.tb td:first-child{text-align:left}
 .tap{cursor:pointer}.tap.sel{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac)}
 .pimg{max-width:100%;border-radius:8px;border:1px solid var(--ln);display:block}
 </style></head><body>
@@ -176,6 +179,40 @@ function hwTop(){
  const d=days[days.length-1],r=D.recs[d],k=ddiff(d,td);
  const when=k===1?'Yesterday':dayName(d)+' '+fmt(d).slice(0,5);
  return `<div class="bx b" style="border-width:2px"><b>\u{1F4DD} ${k===0?"Today's homework":'Last homework | '+when}</b><div style="white-space:pre-wrap">${esc(r.hwtext)}</div>${r.work?`<div class="mu" style="margin-top:6px"><b>Covered in class:</b> ${esc(r.work)}</div>`:''}${phHtml(d,['hw'])}</div>`;
+}
+/* ---- school tests (PT etc.) ---- */
+const SMP=(mk,o)=>/^\d+(\.\d+)?$/.test(String(mk).trim())&&/^\d+(\.\d+)?$/.test(String(o).trim())&&+o>0?+mk/+o*100:null;
+const smCl=p=>p===null?'':p>=70?'g':p>=40?'b':'r';
+function smGroups(){
+ const g=[];
+ ((D&&D.sm)||[]).forEach(e=>{
+  let x=g.find(y=>y.ex.toLowerCase()===String(e.ex).toLowerCase());
+  if(!x){x={ex:e.ex,d:e.d||'',rows:[]};g.push(x)}
+  x.rows.push(e);if(!x.d&&e.d)x.d=e.d;
+ });
+ return g;
+}
+function smTot(rows){
+ let a=0,b=0;
+ rows.forEach(e=>{if(SMP(e.mk,e.out)!==null){a+=+e.mk;b+=+e.out}});
+ return b?{a:Math.round(a*100)/100,b:Math.round(b*100)/100,p:Math.round(a*100/b)}:null;
+}
+function smOv(){
+ const g=smGroups();if(!g.length)return '';
+ return `<div class="c"><h2>School tests</h2>${g.slice(-3).reverse().map(x=>{const t=smTot(x.rows);return `<div class="row"><div class="v"><b>${esc(x.ex)}</b>${x.d?` <span class="fs">${fmt(x.d).slice(0,5)}</span>`:''}</div><div>${t?`<b class="${smCl(t.p)}">${t.a}/${t.b} (${t.p}%)</b>`:'-'}</div></div>`}).join('')}<button id="gosm" style="margin-top:6px;width:100%">See subject-wise marks</button></div>`;
+}
+function smExamsHtml(){
+ const g=smGroups();if(!g.length)return '';
+ let cmp='';
+ if(g.length>1){
+  const subs=[];g.forEach(x=>x.rows.forEach(e=>{if(!subs.includes(e.sub))subs.push(e.sub)}));
+  cmp=`<div class="c"><h2>Compare school tests</h2><div style="overflow-x:auto"><table class="tb"><tr><th></th>${g.map(x=>`<th>${esc(x.ex)}</th>`).join('')}</tr>${subs.map(sb=>`<tr><td>${esc(sb)}</td>${g.map(x=>{const e=x.rows.find(r=>r.sub===sb),p=e?SMP(e.mk,e.out):null;return `<td>${e?`<b class="${smCl(p)}">${p===null?esc(e.mk):Math.round(p)+'%'}</b>`:'-'}</td>`}).join('')}</tr>`).join('')}<tr><td><b>Total</b></td>${g.map(x=>{const t=smTot(x.rows);return `<td>${t?`<b class="${smCl(t.p)}">${t.p}%</b>`:'-'}</td>`}).join('')}</tr></table></div></div>`;
+ }
+ const cards=g.slice().reverse().map(x=>{
+  const t=smTot(x.rows);
+  return `<div class="c"><h2>${esc(x.ex)}${x.d?` <span class="mu">${fmt(x.d)}</span>`:''}</h2>${x.rows.map(e=>{const p=SMP(e.mk,e.out);return `<div class="row"><div class="v"><b>${esc(e.sub)}</b></div><div><b class="${smCl(p)}">${esc(e.mk)}/${esc(e.out)}</b>${p!==null?` <span class="fs">${Math.round(p)}%</span>`:''}</div></div>`}).join('')}${t?`<div class="bar"><i style="width:${t.p}%;background:var(--${smCl(t.p)})"></i></div><div><b>Total ${t.a}/${t.b}</b> <b class="${smCl(t.p)}">(${t.p}%)</b></div>`:''}</div>`;
+ }).join('');
+ return `<h2 style="margin:16px 0 0;font-size:17px">School tests (PT) marks</h2>${cmp}${cards}`;
 }
 function hwStreak(){
  let run=0,best=0;
@@ -297,6 +334,7 @@ function ovTab(){
  </div>
  ${ovDetail()}
  ${calHtml()}
+ ${smOv()}
  ${s.nb?`<div class="c"><span class="r"><b>Notebook kept at school:</b></span> ${s.nb} day${s.nb===1?'':'s'} in ${esc(mlabel(month))}</div>`:''}
  ${ex.length?`<div class="bx b"><b>\u{1F4DD} Upcoming exams</b>${ex.map(e=>`<div>${exLabel(e.d)}: ${esc(e.s)}</div>`).join('')}</div>`:''}
  ${bad.length?`<div class="bx r"><b>\u{1F534} Needs attention (last 7 days)</b>${bad.map(t=>`<div>\u{1F534} ${t}</div>`).join('')}</div>`:''}
@@ -344,6 +382,7 @@ function exTab(){
  }).join('');
  return `<div class="c"><h2>Date sheet</h2>${ex.length?ex.map(e=>`<div class="row"><div class="k">${exLabel(e.d)}</div><div class="v">${esc(e.s)}${e.n?` <span class="fs">(${esc(e.n)})</span>`:''}</div></div>`).join(''):'<div class="mu">No upcoming exams.</div>'}
  ${past.length?`<details><summary class="mu">Past exams (${past.length})</summary>${past.map(e=>`<div class="row" style="opacity:.6"><div class="k">${fmt(e.d).slice(0,5)}</div><div class="v">${esc(e.s)}</div></div>`).join('')}</details>`:''}</div>
+ ${smExamsHtml()}
  <h2 style="margin:16px 0 0;font-size:17px">Syllabus progress</h2>${syl||'<div class="c mu">No syllabus added yet.</div>'}`;
 }
 function draw(){
@@ -368,6 +407,7 @@ function draw(){
  const nv=$('nvw');if(nv)nv.onclick=()=>{markSeen();tab='day';month=todayIso().slice(0,7);draw();window.scrollTo(0,0)};
  const nk=$('nok');if(nk)nk.onclick=()=>{markSeen();draw()};
  updBadge();
+ const gs=$('gosm');if(gs)gs.onclick=()=>{tab='ex';draw();window.scrollTo(0,0)};
  el.querySelectorAll('[data-ph]').forEach(b=>b.onclick=()=>phLoad(b.dataset.ph));
  el.querySelectorAll('[data-cd]').forEach(b=>b.onclick=()=>{calSel=calSel===b.dataset.cd?'':b.dataset.cd;draw()});
  el.querySelectorAll('[data-ov]').forEach(b=>b.onclick=()=>{ovSel=ovSel===b.dataset.ov?'':b.dataset.ov;draw()});
