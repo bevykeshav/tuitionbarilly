@@ -204,7 +204,7 @@ function smTot(rows){
 }
 function smOv(){
  const g=smGroups();if(!g.length)return '';
- return `<div class="c"><h2>School tests (PT)<span class="tag sc">School</span></h2><div class="fs" style="margin:-2px 0 6px">Tests taken in school</div>${g.slice(-3).reverse().map(x=>{const t=smTot(x.rows);return `<div class="row"><div class="v"><b>${esc(x.ex)}</b>${x.d?` <span class="fs">${fmt(x.d).slice(0,5)}</span>`:''}</div><div>${t?`<b class="${smCl(t.p)}">${t.a}/${t.b} (${t.p}%)</b>`:'-'}</div></div>`}).join('')}<button id="gosm" style="margin-top:6px;width:100%">See school test marks</button></div>`;
+ return `<div class="c"><h2>School tests (PT)<span class="tag sc">School</span></h2><div class="fs" style="margin:-2px 0 6px">Tests jo school me hue</div>${g.slice(-3).reverse().map(x=>{const t=smTot(x.rows);return `<div class="row"><div class="v"><b>${esc(x.ex)}</b>${x.d?` <span class="fs">${fmt(x.d).slice(0,5)}</span>`:''}</div><div>${t?`<b class="${smCl(t.p)}">${t.a}/${t.b} (${t.p}%)</b> ${faceOf(t.p).e}`:'-'}</div></div>`}).join('')}<button id="gosm" style="margin-top:6px;width:100%">School ke test ke marks dekhein</button></div>`;
 }
 function smExamsHtml(){
  const g=smGroups();if(!g.length)return '';
@@ -215,7 +215,7 @@ function smExamsHtml(){
  }
  const cards=g.slice().reverse().map(x=>{
   const t=smTot(x.rows);
-  return `<div class="c"><h2>${esc(x.ex)}<span class="tag sc">School</span>${x.d?` <span class="mu">${fmt(x.d)}</span>`:''}</h2>${x.rows.map(e=>{const p=SMP(e.mk,e.out);return `<div class="row"><div class="v"><b>${esc(e.sub)}</b></div><div><b class="${smCl(p)}">${esc(e.mk)}/${esc(e.out)}</b>${p!==null?` <span class="fs">${Math.round(p)}%</span>`:''}</div></div>`}).join('')}${t?`<div class="bar"><i style="width:${t.p}%;background:var(--${smCl(t.p)})"></i></div><div><b>Total ${t.a}/${t.b}</b> <b class="${smCl(t.p)}">(${t.p}%)</b></div>`:''}</div>`;
+  return `<div class="c"><h2>${esc(x.ex)}<span class="tag sc">School</span>${x.d?` <span class="mu">${fmt(x.d)}</span>`:''}</h2>${x.rows.map(e=>{const p=SMP(e.mk,e.out);return `<div class="row"><div class="v"><b>${esc(e.sub)}</b></div><div><b class="${smCl(p)}">${esc(e.mk)}/${esc(e.out)}</b>${p!==null?` <span class="fs">${Math.round(p)}%</span> ${faceOf(p).e}`:''}</div></div>`}).join('')}${t?`<div class="bar"><i style="width:${t.p}%;background:var(--${smCl(t.p)})"></i></div><div><b>Total ${t.a}/${t.b}</b> <b class="${smCl(t.p)}">(${t.p}%)</b> ${faceOf(t.p).e} <span class="fs">${faceOf(t.p).w}</span></div>`:''}</div>`;
  }).join('');
  return `${cmp}${cards}`;
 }
@@ -259,10 +259,10 @@ function chartCard(){
  let tr='';
  if(t.length>=4){
   const av=a=>a.reduce((s,x)=>s+x.p,0)/a.length,df=av(t.slice(-3))-av(t.slice(-6,-3));
-  tr=`<div class="fs" style="margin-top:4px">Trend (last 3 tests vs the 3 before): ${df>=5?'<b class="g">Improving \u2191</b>':df<=-5?'<b class="r">Going down \u2193</b>':'<b>Steady</b>'}</div>`;
+  tr='';
  }
- return `<div class="c"><h2>Tuition test marks graph <span class="mu">last ${n} tests, %</span></h2><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">${g}</svg>
- <div class="lg"><span><i style="background:var(--g)"></i>70% or more</span><span><i style="background:var(--b)"></i>40 to 69%</span><span><i style="background:var(--r)"></i>Below 40%</span></div>${tr}</div>`;
+ return `<div class="c"><h2>Marks ka graph <span class="mu">pichhle ${n} tests</span></h2><div class="fs" style="margin-bottom:4px">Har dibba ek test hai. Dibba jitna ooncha, utne zyada number (100 me se).</div><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">${g}</svg>
+ <div class="lg"><span><i style="background:var(--g)"></i>Hara = accha</span><span><i style="background:var(--b)"></i>Neela = theek</span><span><i style="background:var(--r)"></i>Laal = kam</span></div>${tr}</div>`;
 }
 function calHtml(){
  const y=+month.slice(0,4),mo=+month.slice(5,7),n=new Date(y,mo,0).getDate(),td=todayIso();
@@ -280,26 +280,67 @@ function calHtml(){
  <div class="lg"><span><i style="background:var(--gs);border-color:var(--g)"></i>Present</span><span><i style="background:var(--rs);border-color:var(--r)"></i>Absent</span><span><i style="background:var(--bs);border-color:var(--b)"></i>Holiday</span><span><i></i>No entry</span></div>
  <div class="fs" style="margin-top:6px">Tap a date to see that day's record</div></div>${sel}`;
 }
-function subjCard(){
+function faceOf(p){
+ const e=p>=85?{e:'\u{1F31F}',w:'Bahut accha',c:'g'}:p>=70?{e:'\u{1F60A}',w:'Accha',c:'g'}:p>=40?{e:'\u{1F642}',w:'Theek hai, aur practice chahiye',c:'b'}:{e:'\u26A0\uFE0F',w:'Zyada mehnat chahiye',c:'r'};
+ e.s='\u2B50'.repeat(Math.max(1,Math.round(p/20)));
+ return e;
+}
+function subjName(raw){
+ const k=String(raw||'Test').replace(/\(.*?\)/g,'').replace(/\s+/g,' ').trim()||'Test',l=k.toLowerCase();
+ if(l==='test')return 'General test';
+ if(['gk','evs','sst','ict'].includes(l))return l.toUpperCase();
+ return k.charAt(0).toUpperCase()+k.slice(1);
+}
+function tuitionList(){
+ const t=[];Object.keys(D.recs).sort().forEach(d=>{const r=D.recs[d];if(r.tsub||r.tmk)t.push([d,r])});
+ return t.reverse();
+}
+function tuitionSummary(){
+ const t=[];Object.keys(D.recs).sort().forEach(d=>{const p=pct(D.recs[d]);if(p!==null)t.push({d,p})});
+ if(!t.length)return '';
+ const avg=Math.round(t.reduce((s,x)=>s+x.p,0)/t.length),f=faceOf(avg);
+ let tr='';
+ if(t.length>=4){
+  const av=a=>a.reduce((s,x)=>s+x.p,0)/a.length,df=av(t.slice(-3))-av(t.slice(-6,-3));
+  tr=df>=5?'\u{1F4C8} Pichhle 3 tests, usse pehle ke tests se behtar hain':df<=-5?'\u{1F4C9} Pichhle 3 tests, usse pehle ke tests se kam hain, thoda dhyan dein':'\u27A1\uFE0F Marks lagbhag ek jaise aa rahe hain';
+ }
+ const sj=subjStats(),weak=sj.length>1&&sj[0].a<70?sj[0]:null;
+ return `<div class="c" style="text-align:center"><div style="font-size:46px;line-height:1.1">${f.e}</div><div class="big ${f.c}" style="margin-top:4px">${f.w}</div>
+ <div style="margin-top:8px">${esc(D.student.name)} ne ab tak <b>${t.length} tuition tests</b> diye.<br>Har 100 number me se average <b>${avg}</b> number aaye.</div>
+ ${tr?`<div class="mu" style="margin-top:8px">${tr}</div>`:''}
+ <div style="margin-top:8px">${weak?`\u{1F449} Thoda dhyan dein: <b>${esc(weak.n)}</b> (${weak.a}%)`:'\u{1F44D} Saare subjects me achha chal raha hai'}</div></div>`;
+}
+function subjStats(){
  const m={};
- Object.keys(D.recs).forEach(d=>{
+ Object.keys(D.recs).sort().forEach(d=>{
   const r=D.recs[d],p=pct(r);if(p===null)return;
-  const raw=String(r.tsub||'Test').replace(/\(.*?\)/g,'').trim()||'Test',key=raw.toLowerCase().replace(/\s+/g,' ');
-  const o=m[key]||(m[key]={n:raw,s:0,c:0});o.s+=p;o.c++;
+  const n=subjName(r.tsub),o=m[n.toLowerCase()]||(m[n.toLowerCase()]={n,s:0,c:0});
+  o.s+=p;o.c++;o.l=r.tmk;o.ld=d;
  });
- const a=Object.values(m).map(o=>({n:o.n.charAt(0).toUpperCase()+o.n.slice(1),a:Math.round(o.s/o.c),c:o.c})).sort((x,y)=>x.a-y.a);
- if(!a.length)return '';
- const weak=a.length>1&&a[0].a<70?`<div class="fs" style="margin-bottom:4px">Needs more practice: <b>${esc(a[0].n)}</b> (${a[0].a}%)</div>`:'';
- return `<div class="c"><h2>Subject-wise average <span class="mu">tuition tests</span></h2>${weak}${a.map(x=>{const cl=x.a>=70?'g':x.a>=40?'b':'r';return `<div style="margin:8px 0"><div class="row" style="margin:0"><div class="v"><b>${esc(x.n)}</b> <span class="fs">${x.c} test${x.c===1?'':'s'}</span></div><b class="${cl}">${x.a}%</b></div><div class="bar"><i style="width:${x.a}%;background:var(--${cl})"></i></div></div>`}).join('')}</div>`;
+ return Object.values(m).map(o=>({n:o.n,a:Math.round(o.s/o.c),c:o.c,l:o.l,ld:o.ld})).sort((x,y)=>x.a-y.a);
+}
+function subjCard(){
+ const a=subjStats();if(!a.length)return '';
+ return `<div class="c"><h2>Subject ke hisaab se</h2><div class="fs" style="margin-bottom:4px">Jis subject me dhyan dena hai wo sabse upar hai</div>${a.map(x=>{const f=faceOf(x.a);return `<div class="row" style="align-items:center;border-top:1px solid var(--ln);padding-top:8px;margin-top:8px"><div class="v"><b>${esc(x.n)}</b>${x.a<70?' <span class="badge r">Dhyan dein</span>':''}<div class="fs">${x.c} test${x.c===1?'':'s'} | Last test: ${esc(x.l)} (${fmt(x.ld).slice(0,5)})</div></div><div style="text-align:right"><div>${f.s}</div><b class="${f.c}">${x.a}%</b> <span class="fs">${f.e} ${f.w}</span></div></div>`}).join('')}</div>`;
+}
+function tuitionTests(){
+ const t=tuitionList();
+ if(!t.length)return '<div class="c mu">Abhi tak koi tuition test nahi hua.</div>';
+ const row=([d,r])=>{const p=pct(r);return `<div class="row" style="align-items:center"><div class="k">${fmt(d).slice(0,5)}</div><div class="v">${esc(subjName(r.tsub))}</div><div><b class="${p===null?'':faceOf(p).c}">${esc(r.tmk||'')}</b>${p!==null?' '+faceOf(p).e:''}</div></div>${phHtml(d,['ts'])}`};
+ const first=t.slice(0,5),rest=t.slice(5);
+ return `${tuitionSummary()}
+ ${subjCard()}
+ <div class="c"><h2>Pichhle tests</h2>${first.map(row).join('')}${rest.length?`<details><summary class="mu">Purane tests dekhein (${rest.length})</summary>${rest.map(row).join('')}</details>`:''}</div>
+ <details style="margin:8px 0"><summary class="mu">\u{1F4CA} Graph dekhein</summary>${chartCard()}</details>`;
 }
 function schoolTests(){
  const h=smExamsHtml();
- return h||'<div class="c mu">No school test marks added yet.</div>';
+ return h||'<div class="c mu">School ke test ke marks abhi add nahi hue.</div>';
 }
 function testTab(){
  const nt=Object.keys(D.recs).filter(d=>D.recs[d].tsub||D.recs[d].tmk).length,ns=smGroups().length;
- return `<div class="seg2"><button class="${tsv==='t'?'on':''}" data-tsv="t">Tuition tests<small>Taken in tuition class (${nt})</small></button><button class="${tsv==='s'?'on':''}" data-tsv="s">School tests (PT)<small>Taken in school (${ns})</small></button></div>
- <div class="fs" style="margin:0 0 6px">${tsv==='s'?'Marks of PT and other tests taken in school. These are separate from tuition tests.':'Tests taken in the tuition class. These are separate from school tests.'}</div>
+ return `<div class="seg2"><button class="${tsv==='t'?'on':''}" data-tsv="t">Tuition tests<small>Tuition me hue (${nt})</small></button><button class="${tsv==='s'?'on':''}" data-tsv="s">School tests (PT)<small>School me hue (${ns})</small></button></div>
+ <div class="fs" style="margin:0 0 6px">${tsv==='s'?'School me hue PT aur doosre tests ke marks. Ye tuition ke tests se alag hain.':'Tuition class me hue tests. Ye school ke tests se alag hain.'}</div>
  ${tsv==='s'?schoolTests():tuitionTests()}`;
 }
 function ovDays(k){
@@ -320,7 +361,7 @@ function ovDetail(){
   for(let i=1;i<=n;i++){const d=month+'-'+String(i).padStart(2,'0');if(d>td)break;const r=D.recs[d]||{};if(r.att==='H'||(!r.att&&isSun(d)))h.push(fmt(d).slice(0,5))}
   if(h.length)ex=`<div class="fs" style="margin:0 0 6px">Holidays (not counted as absent): ${h.join(', ')}</div>`;
  }
- return `<h2 style="margin:16px 0 4px;font-size:17px">${T[ovSel]} | ${esc(mlabel(month))} (${ds.length})</h2>${ex}${ovSel==='ts'?chartCard()+subjCard():''}${ds.length?ds.map(dayCard).join(''):'<div class="c mu">No records.</div>'}`;
+ return `<h2 style="margin:16px 0 4px;font-size:17px">${T[ovSel]} | ${esc(mlabel(month))} (${ds.length})</h2>${ex}${ovSel==='ts'?tuitionSummary()+subjCard():''}${ds.length?ds.map(dayCard).join(''):'<div class="c mu">No records.</div>'}`;
 }
 function ovTab(){
  const s=stats(month),hw=s.hy+s.hn,hp=hw?Math.round(s.hy*100/hw):null,ta=s.ts.length?Math.round(s.ts.reduce((a,b)=>a+b,0)/s.ts.length):null;
@@ -374,15 +415,6 @@ function dayCard(d){
   ${r.nnote?`<div class="bx r" style="margin:6px 0 0">\u{1F534} ${esc(r.nnote)}</div>`:''}
   ${r.note?`<div class="row"><div class="k">Note</div><div class="v">${esc(r.note)}</div></div>`:''}
   </div>`;
-}
-function tuitionTests(){
- const t=[];Object.keys(D.recs).sort().reverse().forEach(d=>{const r=D.recs[d];if(r.tsub||r.tmk)t.push([d,r])});
- if(!t.length)return '<div class="c mu">No tuition tests yet.</div>';
- const ps=t.map(x=>pct(x[1])).filter(v=>v!==null),a=ps.length?Math.round(ps.reduce((x,y)=>x+y,0)/ps.length):null;
- return `${a===null?'':`<div class="c"><span class="mu">Tuition tests | overall average</span> <span class="big ${a>=40?'g':'r'}">${a}%</span></div>`}
- ${chartCard()}
- ${subjCard()}
- <div class="c">${t.map(([d,r])=>{const p=pct(r);return `<div class="row"><div class="k">${fmt(d).slice(0,5)}</div><div class="v">${esc(r.tsub||'Test')}</div><div><b class="${p===null?'':p>=40?'g':'r'}">${esc(r.tmk||'')}</b></div></div>${phHtml(d,['ts'])}`}).join('')}</div>`;
 }
 function exLabel(d){const k=ddiff(todayIso(),d);return k===0?'<b class="r">Today</b>':k===1?'<b>Tomorrow</b>':dayName(d).slice(0,3)+' '+fmt(d).slice(0,5)}
 function allExams(){const a=[];(D.ds||[]).forEach(x=>(x.rows||[]).forEach(r=>a.push({d:r.d,s:r.s,n:x.name})));return a.sort((p,q)=>p.d<q.d?-1:p.d>q.d?1:0)}
