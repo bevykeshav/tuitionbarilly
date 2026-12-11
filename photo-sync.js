@@ -5,7 +5,7 @@
       (no extra words like "- complete the exercises").
    3) Syllabus tab: an Edit button on every syllabus in the list, and the syllabus
       name can be edited too.
-   4) "Notify parent" WhatsApp message is in Hinglish.
+   4) "Notify parent" WhatsApp message is in Hinglish and names every child of the same parents.
    5) Syllabus tab: a card to record school test (PT) marks for each student.
    It only adds to the app, nothing else changes. */
 (function(){
@@ -123,7 +123,18 @@
  var _wa=window.waOpen;
  if(_wa)window.waOpen=function(st,text){
   var m=String(text).match(/^\u{1F4F1} \*(.+)\* - record updated\n[\s\S]*?\n(https?:\/\/\S+)\s*$/u);
-  if(m)text='\u{1F4F1} *'+m[1]+'* ka homework bhej diya hai.\nParent app me check kar lijiye:\n'+m[2]+'\n\n- '+S.teacher+' (Tuition Teacher)';
+  if(m){
+   // children of the same parents (same group) share one link: name all of them
+   var fam=(st&&st.pc)?(S.students||[]).filter(function(x){return x.pc===st.pc}):[];
+   var names=m[1];
+   if(fam.length>1){
+    names=fam.map(function(x){return x.name}).join(' & ');
+    var tm=st.nu||Date.now();
+    fam.forEach(function(x){x.nu=tm});
+    store();
+   }
+   text='\u{1F4F1} *'+names+'* ka homework bhej diya hai.\nParent app me check kar lijiye:\n'+m[2]+'\n\n- '+S.teacher+' (Tuition Teacher)';
+  }
   return _wa.call(this,st,text);
  };
  // ---- School test marks (PT etc.): enter marks per student in the Syllabus tab ----
