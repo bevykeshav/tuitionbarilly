@@ -9,6 +9,7 @@
    5) Syllabus tab: a card to record school test (PT) marks for each student.
    6) "Preview parent app" button (Students tab and Today's Entry): opens the parent app
       on top of the teacher app, exactly as the parent sees it.
+   Also: a "Parent view" button in the top bar (next to Phone mode / Desktop mode).
    It only adds to the app, nothing else changes. */
 (function(){
  var busy=false,_pput=window.pput;
@@ -20,7 +21,7 @@
  var host=document.getElementById('sy');
  if(host&&host.parentNode)host.parentNode.appendChild(span);
  span.onclick=function(){sync()};
- function st(t){span.textContent=t}
+ function st(t){span.textContent=t+' | v9'}
  function allKeys(){return idb().then(function(d){return new Promise(function(ok){var r=d.transaction('p').objectStore('p').getAllKeys();r.onsuccess=function(){ok(r.result||[])};r.onerror=function(){ok([])}})})}
  async function sync(){
   if(busy)return;
@@ -234,6 +235,7 @@
   sy('');
   var fam=(S.students||[]).filter(function(x){return x.pc===st.pc}).map(function(x){return x.name}).join(' & ')||st.name;
   try{localStorage.setItem('pa_kid',st.id)}catch(e){}
+  var ch=document.getElementById('pvch');if(ch)ch.remove();
   var old=document.getElementById('pvov');if(old)old.remove();
   var ov=document.createElement('div');ov.id='pvov';
   ov.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center';
@@ -243,5 +245,28 @@
   document.body.style.overflow='hidden';
   ov.querySelector('#pvfr').src=parentLink(st);
   ov.querySelector('#pvx').onclick=function(){ov.remove();document.body.style.overflow=''};
+ }
+ function pvMenu(){
+  var fams=[],seen={};
+  (S.students||[]).forEach(function(x){
+   var k=x.pc||('id'+x.id);
+   if(!seen[k]){seen[k]={ids:[x.id],names:[x.name]};fams.push(seen[k])}else seen[k].names.push(x.name);
+  });
+  if(!fams.length){sy('First add students in the Students tab.');return}
+  if(fams.length===1){pvOpen(fams[0].ids[0]);return}
+  var old=document.getElementById('pvch');if(old)old.remove();
+  var ov=document.createElement('div');ov.id='pvch';
+  ov.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:9998;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center';
+  ov.innerHTML='<div style="background:var(--card,#fff);color:var(--tx,#111);border-radius:14px;padding:14px;width:90%;max-width:340px;max-height:80%;overflow:auto"><b>Whose parent app?</b>'+fams.map(function(f){return '<button class="sm" data-pvw="'+esc(f.ids[0])+'" style="display:block;width:100%;margin-top:8px">'+esc(f.names.join(' & '))+'</button>'}).join('')+'<button class="sm" id="pvch_x" style="display:block;width:100%;margin-top:8px">Cancel</button></div>';
+  document.body.appendChild(ov);
+  ov.querySelector('#pvch_x').onclick=function(){ov.remove()};
+ }
+ var mdb=document.getElementById('md');
+ if(mdb&&mdb.parentNode&&!document.getElementById('pvtop')){
+  var pvb=document.createElement('button');
+  pvb.className='sm';pvb.id='pvtop';pvb.textContent='\u{1F441}\uFE0F Parent view';
+  pvb.onclick=pvMenu;
+  mdb.parentNode.insertBefore(pvb,mdb);
+  mdb.parentNode.insertBefore(document.createTextNode(' '),mdb);
  }
 })();
