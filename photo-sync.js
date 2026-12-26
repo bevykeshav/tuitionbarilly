@@ -9,6 +9,8 @@
    5) Syllabus tab: a card to record school test (PT) marks for each student.
    6) "Preview parent app" button (Students tab and Today's Entry): opens the parent app
       on top of the teacher app, exactly as the parent sees it.
+   7) Photos (homework / classwork / test): two buttons, "Camera" (opens the camera
+      directly, as before) and "Gallery / File" (pick an image already in the phone).
    Also: a "Parent view" button in the top bar (next to Phone mode / Desktop mode).
    It only adds to the app, nothing else changes. */
 (function(){
@@ -21,7 +23,7 @@
  var host=document.getElementById('sy');
  if(host&&host.parentNode)host.parentNode.appendChild(span);
  span.onclick=function(){sync()};
- function st(t){span.textContent=t+' | v9'}
+ function st(t){span.textContent=t+' | v10'}
  function allKeys(){return idb().then(function(d){return new Promise(function(ok){var r=d.transaction('p').objectStore('p').getAllKeys();r.onsuccess=function(){ok(r.result||[])};r.onerror=function(){ok([])}})})}
  async function sync(){
   if(busy)return;
@@ -106,6 +108,8 @@
   if(d.smsave){smSave();return}
   if(d.smdel){smDel();return}
   if(d.pvw){pvOpen(d.pvw);return}
+  if(d.pickc){var ic=document.getElementById('pfc_'+d.pickc);if(ic)ic.click();return}
+  if(d.pickf){var iff=document.getElementById('pff_'+d.pickf);if(iff)iff.click();return}
   if(b.id==='sxapply'){var n=document.querySelector('[data-sne]');if(n&&n.value.trim()&&sd)sd.name=n.value.trim();return}
   // Save pressed while the edit box is still open: apply the name, text and students first
   if(b.id==='ssv'&&sd&&editTxt){
@@ -269,4 +273,18 @@
   mdb.parentNode.insertBefore(pvb,mdb);
   mdb.parentNode.insertBefore(document.createTextNode(' '),mdb);
  }
+ // ---- Photo: Camera button + Gallery / File button ----
+ var _pui=window.photoUI;
+ if(_pui)window.photoUI=function(){
+  var h=_pui.apply(this,arguments);
+  if(typeof h!=='string')return h;
+  return h.replace(/<input type="file" data-pf="([^"]+)" accept="image\/\*" capture="environment">/g,function(a,kd){
+   return '<div class="seg" style="margin-top:6px"><button class="sm" data-pickc="'+kd+'">\u{1F4F7} Camera</button><button class="sm" data-pickf="'+kd+'">\u{1F5BC}\uFE0F Gallery / File</button></div>'
+    +'<input type="file" hidden id="pfc_'+kd+'" data-pf="'+kd+'" accept="image/*" capture="environment">'
+    +'<input type="file" hidden id="pff_'+kd+'" data-pf="'+kd+'" accept="image/*">';
+  });
+ };
+
+ // the first page was drawn before this file loaded: draw it once more so all add-ons show up
+ try{if(typeof draw==='function'&&!dirty)draw()}catch(e){}
 })();
