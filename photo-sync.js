@@ -7,6 +7,8 @@
       name can be edited too.
    4) "Notify parent" WhatsApp message is in Hinglish and names every child of the same parents.
    5) Syllabus tab: a card to record school test (PT) marks for each student.
+   6) "Preview parent app" button (Students tab and Today's Entry): opens the parent app
+      on top of the teacher app, exactly as the parent sees it.
    It only adds to the app, nothing else changes. */
 (function(){
  var busy=false,_pput=window.pput;
@@ -102,6 +104,7 @@
   if(d.smx!==undefined){SM.ex=d.smx==='__new'?'':d.smx;draw();return}
   if(d.smsave){smSave();return}
   if(d.smdel){smDel();return}
+  if(d.pvw){pvOpen(d.pvw);return}
   if(b.id==='sxapply'){var n=document.querySelector('[data-sne]');if(n&&n.value.trim()&&sd)sd.name=n.value.trim();return}
   // Save pressed while the edit box is still open: apply the name, text and students first
   if(b.id==='ssv'&&sd&&editTxt){
@@ -208,5 +211,37 @@
   var exl=String(ex).toLowerCase();
   S.sm[SM.stu]=smEnt(SM.stu).filter(function(e){return e.ex.toLowerCase()!==exl});
   SM.ex=null;store();draw();
+ }
+ // ---- Preview: see the parent app exactly as the parent sees it ----
+ function pvBtn(id,css){return '<button class="sm" data-pvw="'+id+'"'+(css?' style="'+css+'"':'')+'>\u{1F441}\uFE0F Preview parent app</button>'}
+ var _vst=window.vStu;
+ if(_vst)window.vStu=function(){
+  var h=_vst.apply(this,arguments);
+  if(typeof h!=='string')return h;
+  return h.replace(/(<button class="sm" data-pcp="([^"]+)">Copy link<\/button>)/g,function(a,b,id){return b+'<button class="sm" data-pvw="'+id+'">\u{1F441}\uFE0F Preview</button>'});
+ };
+ var _vet=window.vEntry;
+ if(_vet)window.vEntry=function(){
+  var h=_vet.apply(this,arguments);
+  if(typeof h!=='string')return h;
+  return h.replace(/(<button class="sm" id="pn"[^>]*>[^<]*<\/button>)/,function(a,b){return b+pvBtn(sel,'margin-top:8px;width:100%')});
+ };
+ async function pvOpen(id){
+  var st=(S.students||[]).find(function(x){return x.id===id});
+  if(!st||!st.pc){sy('Link is not ready yet. Tap Sync now first.');return}
+  sy('Saving latest data...');
+  try{await doPush()}catch(e){}
+  sy('');
+  var fam=(S.students||[]).filter(function(x){return x.pc===st.pc}).map(function(x){return x.name}).join(' & ')||st.name;
+  try{localStorage.setItem('pa_kid',st.id)}catch(e){}
+  var old=document.getElementById('pvov');if(old)old.remove();
+  var ov=document.createElement('div');ov.id='pvov';
+  ov.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center';
+  var warn=dirty?'<div style="width:100%;max-width:480px;background:#fff3cd;color:#664d03;padding:6px 12px;font-size:13px">You have not pressed Save yet. Unsaved changes are not shown here.</div>':'';
+  ov.innerHTML='<div style="width:100%;max-width:480px;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top,0px));background:#1f5f4a;color:#fff"><b style="font-size:15px">\u{1F441}\uFE0F Parent app: '+esc(fam)+'</b><button id="pvx" style="min-height:36px;padding:4px 14px">Close</button></div>'+warn+'<iframe id="pvfr" style="flex:1;width:100%;max-width:480px;border:0;background:#fff"></iframe>';
+  document.body.appendChild(ov);
+  document.body.style.overflow='hidden';
+  ov.querySelector('#pvfr').src=parentLink(st);
+  ov.querySelector('#pvx').onclick=function(){ov.remove();document.body.style.overflow=''};
  }
 })();
