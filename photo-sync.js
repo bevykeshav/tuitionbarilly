@@ -13,6 +13,10 @@
       camera directly (adds one photo), "Gallery / File" lets you pick many images at once.
       The WhatsApp picture, the PDF report and the parent app show all of them.
    8) Timetable (Students tab): small card, closed by default. Pick a day, tick its subjects.
+   9) Syllabus tab: each syllabus has "Move to Old" / "Bring back". Old syllabus and old
+      date sheets (all dates over) go into a closed "Old" box. Nothing is deleted. Old syllabus
+      stops showing in the daily message, quick homework, PDF and timetable, and the parent
+      app shows it under "Old syllabus".
    Also: a "Parent view" button in the top bar (next to Phone mode / Desktop mode).
    It only adds to the app, nothing else changes. */
 (function(){
@@ -25,7 +29,7 @@
  var host=document.getElementById('sy');
  if(host&&host.parentNode)host.parentNode.appendChild(span);
  span.onclick=function(){sync()};
- function st(t){span.textContent=t+' | v13'}
+ function st(t){span.textContent=t+' | v14'}
  function allKeys(){return idb().then(function(d){return new Promise(function(ok){var r=d.transaction('p').objectStore('p').getAllKeys();r.onsuccess=function(){ok(r.result||[])};r.onerror=function(){ok([])}})})}
  async function sync(){
   if(busy)return;
@@ -109,6 +113,7 @@
   var b=e.target.closest&&e.target.closest('button');if(!b)return;
   var d=b.dataset||{};
   if(d.gtt)ttOpen=true;
+  if(d.sarch){var ay=(S.syl||[]).find(function(x){return x.id===d.sarch});if(ay){ay.arch=ay.arch?0:1;store();draw()}return}
   if(d.ttdsel){ttDay=d.ttdsel;ttRedraw();return}
   if(d.ttcopy){var cp=(ttd[ttDay]||[]).slice();['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].forEach(function(dn){ttd[dn]=cp.slice()});mark();ttRedraw();return}
   if(d.ttsub!==undefined)setTimeout(ttRedraw,0);
@@ -380,6 +385,66 @@
    +'<div class="seg" style="margin-top:8px"><button class="on sm" id="ttsave">Save</button><button class="sm" id="ttall">Apply to all students</button></div><p class="mu" id="ttmsg" style="margin:4px 0 0"></p></details></div>';
  };
  document.addEventListener('toggle',function(e){if(e.target&&e.target.id==='ttdet')ttOpen=e.target.open},true);
+ // ---- Old syllabus / old date sheets: kept safe, but moved into a closed "Old" section ----
+ // Old syllabus must not show up in daily messages, quick homework, PDF, timetable
+ function wrapActive(name){
+  var f=window[name];if(typeof f!=='function')return;
+  window[name]=function(){
+   var all=S.syl;
+   if(all&&all.some(function(y){return y.arch})){
+    S.syl=all.filter(function(y){return !y.arch});
+    try{return f.apply(this,arguments)}finally{S.syl=all}
+   }
+   return f.apply(this,arguments);
+  };
+ }
+ ['hwMessage','sylInfo','summaryText','build','qhSubs','ttSubs'].forEach(wrapActive);
+ function oldBox(id,title){
+  var d=document.createElement('details');d.id=id;d.className='c';
+  d.innerHTML='<summary style="cursor:pointer;font-weight:600">'+title+' <span class="mu" style="font-weight:400" data-n="1"></span></summary>';
+  return d;
+ }
+ function oldSections(){
+  var root=document.getElementById('v');
+  if(!root||tab!=='syl'||(sylSel&&sd))return;
+  var today=iso(new Date()),syl=S.syl||[];
+  var oldS=oldBox('oldsyl','Old syllabus'),oldD=oldBox('oldds','Old date sheets'),nS=0,nD=0;
+  // syllabus: add the "Move to Old / Bring back" button and move old ones
+  Array.prototype.slice.call(root.querySelectorAll('[data-sopen]')).forEach(function(b){
+   var y=syl.find(function(x){return x.id===b.dataset.sopen});if(!y)return;
+   var ab=document.createElement('button');ab.className='sm';ab.setAttribute('data-sarch',y.id);ab.textContent=y.arch?'Bring back':'Move to Old';
+   if(b.parentNode.className==='seg')ab.style.cssText='flex:1';
+   b.parentNode.appendChild(ab);
+   if(y.arch){
+    var row=b.closest('.row'),node=row||b.closest('.c');
+    if(node){oldS.appendChild(node);nS++}
+   }
+  });
+  // the "Completed" box: fix its count or remove it when it became empty
+  Array.prototype.slice.call(root.querySelectorAll('.c')).forEach(function(c){
+   var p=c.querySelector('p.mu');
+   if(p&&/Completed \(/.test(p.textContent)){
+    var n=c.querySelectorAll('.row').length;
+    if(!n)c.remove();else p.textContent=p.textContent.replace(/\(\d+\)/,'('+n+')');
+   }
+  });
+  // date sheets: all dates are over -> old
+  Array.prototype.slice.call(root.querySelectorAll('[data-dse]')).forEach(function(b){
+   var x=(S.ds||[]).find(function(z){return z.id===b.dataset.dse});
+   if(x&&x.rows&&x.rows.length&&x.rows.every(function(r){return r.d<today})){
+    var c=b.closest('.c');if(c){oldD.appendChild(c);nD++}
+   }
+  });
+  var anchor=null;
+  root.querySelectorAll('h2').forEach(function(h){if(!anchor&&/^Add Date Sheet/.test(h.textContent))anchor=h.closest('.c')});
+  [[oldS,nS],[oldD,nD]].forEach(function(z){
+   if(!z[1])return;
+   z[0].querySelector('[data-n]').textContent='('+z[1]+')';
+   if(anchor)root.insertBefore(z[0],anchor);else root.appendChild(z[0]);
+  });
+ }
+ var _drawO=window.draw;
+ window.draw=function(){var r=_drawO.apply(this,arguments);try{oldSections()}catch(e){}return r};
  // the first page was drawn before this file loaded: draw it once more so all add-ons show up
  try{if(typeof draw==='function'&&!dirty)draw()}catch(e){}
 })();
