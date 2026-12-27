@@ -12,6 +12,7 @@
    7) Photos (homework / classwork / test): up to 6 photos in each box. "Camera" opens the
       camera directly (adds one photo), "Gallery / File" lets you pick many images at once.
       The WhatsApp picture, the PDF report and the parent app show all of them.
+   8) Timetable (Students tab): small card, closed by default. Pick a day, tick its subjects.
    Also: a "Parent view" button in the top bar (next to Phone mode / Desktop mode).
    It only adds to the app, nothing else changes. */
 (function(){
@@ -24,7 +25,7 @@
  var host=document.getElementById('sy');
  if(host&&host.parentNode)host.parentNode.appendChild(span);
  span.onclick=function(){sync()};
- function st(t){span.textContent=t+' | v12'}
+ function st(t){span.textContent=t+' | v13'}
  function allKeys(){return idb().then(function(d){return new Promise(function(ok){var r=d.transaction('p').objectStore('p').getAllKeys();r.onsuccess=function(){ok(r.result||[])};r.onerror=function(){ok([])}})})}
  async function sync(){
   if(busy)return;
@@ -107,6 +108,11 @@
  document.addEventListener('click',function(e){
   var b=e.target.closest&&e.target.closest('button');if(!b)return;
   var d=b.dataset||{};
+  if(d.gtt)ttOpen=true;
+  if(d.ttdsel){ttDay=d.ttdsel;ttRedraw();return}
+  if(d.ttcopy){var cp=(ttd[ttDay]||[]).slice();['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].forEach(function(dn){ttd[dn]=cp.slice()});mark();ttRedraw();return}
+  if(d.ttsub!==undefined)setTimeout(ttRedraw,0);
+  if(b.id==='ttsave'||b.id==='ttall')setTimeout(function(){var m=document.getElementById('ttmsg'),txt=m?m.textContent:'';ttRedraw();var m2=document.getElementById('ttmsg');if(m2)m2.textContent=txt},0);
   if(d.smst){SM.stu=d.smst;SM.ex=null;draw();return}
   if(d.smx!==undefined){SM.ex=d.smx==='__new'?'':d.smx;draw();return}
   if(d.smsave){smSave();return}
@@ -348,6 +354,32 @@
    }catch(e){console.log('Share failed or cancelled')}
   });
  };
+ // ---- Timetable: small and simple (closed by default; pick a day, tick its subjects) ----
+ var ttOpen=false,ttDay='Monday';
+ function ttRedraw(){var c=document.getElementById('ttcard');if(c){ttOpen=true;c.outerHTML=window.ttCard()}}
+ window.ttCard=function(){
+  if(!S.students.length)return '';
+  if(!S.students.find(function(s){return s.id===ttSel}))ttSel=S.students[0].id;
+  if(ttk!==ttSel){ttk=ttSel;ttd=JSON.parse(JSON.stringify((S.tt||{})[ttSel]||{}))}
+  var subs=ttSubs(ttSel);
+  var chips=S.students.map(function(s){return '<button class="chip '+(s.id===ttSel?'on':'')+'" data-tts="'+esc(s.id)+'" style="min-height:30px;padding:2px 10px;font-size:13px">'+esc(s.name)+'</button>'}).join('');
+  var tabs=DAYS.map(function(dn){
+   var n=(ttd[dn]||[]).length;
+   return '<button class="chip '+(dn===ttDay?'on':'')+'" data-ttdsel="'+dn+'" style="flex:1;min-height:34px;padding:2px 0;font-size:13px">'+dn.slice(0,3)+(n?'<span style="font-size:11px"> '+n+'</span>':'')+'</button>';
+  }).join('');
+  var sj=subs.map(function(sb){
+   return '<button class="chip '+((ttd[ttDay]||[]).indexOf(sb)>=0?'on':'')+'" data-ttday="'+ttDay+'" data-ttsub="'+esc(sb)+'" style="min-height:32px;padding:2px 10px;font-size:13px">'+esc(sb)+'</button>';
+  }).join('');
+  var saved=(S.tt||{})[ttSel]||{},setN=DAYS.filter(function(dn){return (saved[dn]||[]).length}).length;
+  return '<div class="c" id="ttcard"><details id="ttdet"'+(ttOpen?' open':'')+'><summary style="cursor:pointer;font-weight:600;font-size:17px">Timetable <span class="mu" style="font-weight:400;font-size:13px">'+(setN?'('+setN+' days set)':'(not set) | tap to open')+'</span></summary>'
+   +'<div class="chips" style="flex-wrap:wrap;margin:8px 0 4px">'+chips+'</div>'
+   +'<div style="display:flex;gap:4px;margin:6px 0">'+tabs+'</div>'
+   +'<div class="mu" style="margin:0 0 4px">Tick the subjects for <b>'+ttDay+'</b></div>'
+   +'<div style="display:flex;flex-wrap:wrap;gap:6px">'+sj+'</div>'
+   +'<div style="margin-top:8px"><button class="sm" data-ttcopy="1" style="min-height:30px;padding:2px 10px;font-size:13px">Copy '+ttDay.slice(0,3)+' to Mon-Sat</button></div>'
+   +'<div class="seg" style="margin-top:8px"><button class="on sm" id="ttsave">Save</button><button class="sm" id="ttall">Apply to all students</button></div><p class="mu" id="ttmsg" style="margin:4px 0 0"></p></details></div>';
+ };
+ document.addEventListener('toggle',function(e){if(e.target&&e.target.id==='ttdet')ttOpen=e.target.open},true);
  // the first page was drawn before this file loaded: draw it once more so all add-ons show up
  try{if(typeof draw==='function'&&!dirty)draw()}catch(e){}
 })();
