@@ -431,15 +431,16 @@ function allExams(){const a=[];(D.ds||[]).forEach(x=>(x.rows||[]).forEach(r=>a.p
 function upcoming(n){const t=todayIso();return allExams().filter(e=>{const k=ddiff(t,e.d);return k>=0&&k<=n})}
 function exTab(){
  const t=todayIso(),ex=allExams().filter(e=>e.d>=t),past=allExams().filter(e=>e.d<t).reverse();
- const syl=(D.syl||[]).map(y=>{
+ const sylCard=y=>{
   let d=0,tt=0;y.subs.forEach(sb=>sb.items.forEach(i=>{tt++;if(i.d)d++}));
   const pc=tt?Math.round(d*100/tt):0;
   return `<div class="c"><h2>${esc(y.name)}</h2><b>${d} of ${tt} topics done (${pc}%)</b><div class="bar"><i style="width:${pc}%"></i></div>
   ${y.subs.map(sb=>{const sd=sb.items.filter(i=>i.d).length;return `<details><summary>${esc(sb.n)} <span class="mu">${sd}/${sb.items.length}</span></summary>${sb.items.map(i=>`<div class="row"><div class="v" style="${i.d?'opacity:.6;text-decoration:line-through':''}">${esc(i.t)}</div><div class="fs" style="flex:none">${i.d?'\u2705 '+fmt(i.d).slice(0,5):'Pending'}</div></div>`).join('')}</details>`}).join('')}</div>`;
- }).join('');
+ };
+ const sylOld=(D.syl||[]).filter(y=>y.arch),syl=(D.syl||[]).filter(y=>!y.arch).map(sylCard).join('');
  return `<div class="c"><h2>Date sheet</h2>${ex.length?ex.map(e=>`<div class="row"><div class="k">${exLabel(e.d)}</div><div class="v">${esc(e.s)}${e.n?` <span class="fs">(${esc(e.n)})</span>`:''}</div></div>`).join(''):'<div class="mu">No upcoming exams.</div>'}
  ${past.length?`<details><summary class="mu">Past exams (${past.length})</summary>${past.map(e=>`<div class="row" style="opacity:.6"><div class="k">${fmt(e.d).slice(0,5)}</div><div class="v">${esc(e.s)}</div></div>`).join('')}</details>`:''}</div>
- <h2 style="margin:16px 0 0;font-size:17px">Syllabus progress</h2>${syl||'<div class="c mu">No syllabus added yet.</div>'}`;
+ <h2 style="margin:16px 0 0;font-size:17px">Syllabus progress</h2>${syl||(sylOld.length?'<div class="c mu">No current syllabus.</div>':'<div class="c mu">No syllabus added yet.</div>')}${sylOld.length?`<details style="margin:8px 0"><summary class="mu">Old syllabus (${sylOld.length})</summary>${sylOld.map(sylCard).join('')}</details>`:''}`;
 }
 function draw(){
  const el=$('app');
