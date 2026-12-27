@@ -159,22 +159,32 @@ function attBadge(r,d){
 /* ---- photos (homework / classwork / test): loaded when the parent taps the button ---- */
 const PHC={},PHB={};
 const PHL={hw:'Homework photo',wk:'Classwork photo',ts:'Test photo'};
+function phSlots(d,b,kid){
+ const k=kid||D;
+ return ((k&&k.ph&&k.ph[d])||[]).filter(x=>x.replace(/\d+$/,'')===b).sort((x,y)=>(parseInt(x.slice(2))||1)-(parseInt(y.slice(2))||1));
+}
 function phHtml(d,only){
- return ((D&&D.ph&&D.ph[d])||[]).slice().sort((a,b)=>['hw','wk','ts'].indexOf(a)-['hw','wk','ts'].indexOf(b)).filter(k=>!only||only.includes(k)).map(k=>{
-  const id=D.id+'|'+d+'|'+k,u=PHC[id];
-  if(u)return `<div class="row"><div class="k">${PHL[k]}</div><div class="v"><img class="pimg" src="${u}" alt="${PHL[k]}"></div></div>`;
-  const s=PHB[id];
-  return `<div class="row"><div class="k">${PHL[k]}</div><div class="v"><button data-ph="${id}">${s==='l'?'Loading...':s==='e'?'Try again':'\u{1F4F7} View photo'}</button></div></div>`;
+ return ['hw','wk','ts'].filter(b=>!only||only.includes(b)).map(b=>{
+  const sl=phSlots(d,b);if(!sl.length)return '';
+  const n=sl.length,gid=D.id+'|'+d+'|'+b,imgs=sl.map(k=>PHC[D.id+'|'+d+'|'+k]).filter(Boolean),lab=PHL[b]+(n>1?' ('+n+')':'');
+  if(imgs.length===n)return `<div class="row"><div class="k">${lab}</div><div class="v">${imgs.map(u=>`<img class="pimg" src="${u}" alt="${PHL[b]}" style="margin-bottom:8px">`).join('')}</div></div>`;
+  const s=PHB[gid];
+  return `<div class="row"><div class="k">${lab}</div><div class="v"><button data-phg="${gid}">${s==='l'?'Loading...':s==='e'?'Try again':(n>1?'\u{1F4F7} View '+n+' photos':'\u{1F4F7} View photo')}</button></div></div>`;
  }).join('');
 }
-async function phLoad(id){
- if(PHB[id]==='l')return;
- PHB[id]='l';draw();
- const p=id.split('|');
- try{
-  const r=await fetch(URL_,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({a:'photo',c:code,i:p[0],d:p[1],p:p[2]})}).then(z=>z.json());
-  if(r&&r.ok&&r.img){PHC[id]=r.img;delete PHB[id]}else PHB[id]='e';
- }catch(e){PHB[id]='e'}
+async function phLoad(gid){
+ if(PHB[gid]==='l')return;
+ PHB[gid]='l';draw();
+ const p=gid.split('|'),kid=(DD&&DD.kids||[]).find(k=>k.id===p[0]),sl=phSlots(p[1],p[2],kid);
+ let ok=true;
+ for(const k of sl){
+  const id=p[0]+'|'+p[1]+'|'+k;if(PHC[id])continue;
+  try{
+   const r=await fetch(URL_,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({a:'photo',c:code,i:p[0],d:p[1],p:k})}).then(z=>z.json());
+   if(r&&r.ok&&r.img)PHC[id]=r.img;else ok=false;
+  }catch(e){ok=false}
+ }
+ if(ok)delete PHB[gid];else PHB[gid]='e';
  draw();
 }
 function hwTop(){
@@ -455,7 +465,7 @@ function draw(){
  updBadge();
  el.querySelectorAll('[data-tsv]').forEach(b=>b.onclick=()=>{tsv=b.dataset.tsv;draw()});
  const gs=$('gosm');if(gs)gs.onclick=()=>{tab='test';tsv='s';draw();window.scrollTo(0,0)};
- el.querySelectorAll('[data-ph]').forEach(b=>b.onclick=()=>phLoad(b.dataset.ph));
+ el.querySelectorAll('[data-phg]').forEach(b=>b.onclick=()=>phLoad(b.dataset.phg));
  el.querySelectorAll('[data-cd]').forEach(b=>b.onclick=()=>{calSel=calSel===b.dataset.cd?'':b.dataset.cd;draw()});
  el.querySelectorAll('[data-ov]').forEach(b=>b.onclick=()=>{ovSel=ovSel===b.dataset.ov?'':b.dataset.ov;draw()});
  $('rf').onclick=()=>load();
