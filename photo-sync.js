@@ -9,8 +9,9 @@
    5) Syllabus tab: a card to record school test (PT) marks for each student.
    6) "Preview parent app" button (Students tab and Today's Entry): opens the parent app
       on top of the teacher app, exactly as the parent sees it.
-   7) Photos (homework / classwork / test): two buttons, "Camera" (opens the camera
-      directly, as before) and "Gallery / File" (pick an image already in the phone).
+   7) Photos (homework / classwork / test): up to 6 photos in each box. "Camera" opens the
+      camera directly (adds one photo), "Gallery / File" lets you pick many images at once.
+      The WhatsApp picture, the PDF report and the parent app show all of them.
    Also: a "Parent view" button in the top bar (next to Phone mode / Desktop mode).
    It only adds to the app, nothing else changes. */
 (function(){
@@ -23,7 +24,7 @@
  var host=document.getElementById('sy');
  if(host&&host.parentNode)host.parentNode.appendChild(span);
  span.onclick=function(){sync()};
- function st(t){span.textContent=t+' | v10'}
+ function st(t){span.textContent=t+' | v11'}
  function allKeys(){return idb().then(function(d){return new Promise(function(ok){var r=d.transaction('p').objectStore('p').getAllKeys();r.onsuccess=function(){ok(r.result||[])};r.onerror=function(){ok([])}})})}
  async function sync(){
   if(busy)return;
@@ -44,7 +45,10 @@
      if(!r||r.ph!==1)why='Apps Script not updated (Deploy > New version)';
      else if(r.error==='locked')why='secret key wrong';
      else if(!r.ok&&r.error!=='bad'&&r.error!=='big')why='error '+(r.error||'');
-     ok=!!(r&&r.ph===1&&(r.ok||r.error==='bad'||r.error==='big'));
+     // an old Apps Script refuses the 2nd, 3rd... photo as "bad": keep it in the queue until the script is updated
+     var extra=/\d$/.test(CK(k));
+     if(r&&r.ph===1&&r.error==='bad'&&extra)why='Apps Script not updated (Deploy > New version)';
+     ok=!!(r&&r.ph===1&&(r.ok||(r.error==='bad'&&!extra)||r.error==='big'));
     }catch(e){why='no internet / blocked'}
     if(!ok)break;
     var q2=Q();if(q2[k]===q[k])delete q2[k];Qs(q2);
@@ -273,18 +277,83 @@
   mdb.parentNode.insertBefore(pvb,mdb);
   mdb.parentNode.insertBefore(document.createTextNode(' '),mdb);
  }
- // ---- Photo: Camera button + Gallery / File button ----
- var _pui=window.photoUI;
- if(_pui)window.photoUI=function(){
-  var h=_pui.apply(this,arguments);
-  if(typeof h!=='string')return h;
-  return h.replace(/<input type="file" data-pf="([^"]+)" accept="image\/\*" capture="environment">/g,function(a,kd){
-   return '<div class="seg" style="margin-top:6px"><button class="sm" data-pickc="'+kd+'">\u{1F4F7} Camera</button><button class="sm" data-pickf="'+kd+'">\u{1F5BC}\uFE0F Gallery / File</button></div>'
-    +'<input type="file" hidden id="pfc_'+kd+'" data-pf="'+kd+'" accept="image/*" capture="environment">'
-    +'<input type="file" hidden id="pff_'+kd+'" data-pf="'+kd+'" accept="image/*">';
+ // ---- Several photos in each box (up to 6): Camera adds one, Gallery can pick many ----
+ var MAXP=6,BASES=['hw','wk','ts'];
+ for(var bi=0;bi<BASES.length;bi++)for(var nn=2;nn<=MAXP;nn++)if(KP.indexOf(BASES[bi]+nn)<0)KP.push(BASES[bi]+nn);
+ function slotsOf(b){var a=[b];for(var i=2;i<=MAXP;i++)a.push(b+i);return a}
+ window.photoUI=function(kd,label){
+  var have=slotsOf(kd).filter(function(s){return phv(s)});
+  var h='<label>'+label+(have.length>1?' ('+have.length+' photos)':'')+'</label>';
+  have.forEach(function(s){
+   h+='<div style="display:inline-block;margin:6px 8px 0 0;vertical-align:top"><img src="'+phv(s)+'" style="max-width:110px;border-radius:8px;display:block;margin-bottom:4px"><button class="sm" data-ph="'+s+'">Remove</button></div>';
+  });
+  if(have.length<MAXP){
+   h+='<div class="seg" style="margin-top:6px"><button class="sm" data-pickc="'+kd+'">\u{1F4F7} Camera</button><button class="sm" data-pickf="'+kd+'">\u{1F5BC}\uFE0F Gallery / File (many)</button></div>'
+    +'<input type="file" hidden id="pfc_'+kd+'" data-pfm="'+kd+'" accept="image/*" capture="environment">'
+    +'<input type="file" hidden multiple id="pff_'+kd+'" data-pfm="'+kd+'" accept="image/*">';
+  }else h+='<div class="mu" style="margin-top:6px">Maximum '+MAXP+' photos. Remove one to add another.</div>';
+  return h;
+ };
+ document.addEventListener('change',function(e){
+  var t=e.target;
+  if(!t||!t.dataset||!t.dataset.pfm||!t.files||!t.files.length)return;
+  var b=t.dataset.pfm,files=Array.prototype.slice.call(t.files),slots=slotsOf(b);
+  t.value='';
+  // make sure the saved photos of this box are loaded before choosing the empty places
+  ensure(slots.map(function(s){return pkk(date,sel,s)})).then(function(){
+   var free=slots.filter(function(s){return !phv(s)});
+   if(files.length>free.length)alert('Only '+free.length+' more photo(s) fit here (maximum '+MAXP+'). The first '+free.length+' were added.');
+   var use=files.slice(0,free.length);
+   return Promise.all(use.map(function(f){return shrink(f)})).then(function(urls){
+    urls.forEach(function(u,i){dph[free[i]]=u});
+    if(urls.length){mark();draw()}
+   });
+  }).catch(function(){});
+ },true);
+ // PDF report: show every photo of the day
+ window.imgH=function(kd,d){
+  var out='';
+  slotsOf(kd).forEach(function(s){var u=PH[pkk(d,rs,s)];if(u)out+='<img src="'+u+'" style="width:100px;display:block;margin:4px 0;border:1px solid #444">'});
+  return out;
+ };
+ // WhatsApp picture: put all photos (homework, classwork, test) in one image
+ window.combinedPhotoShare=async function(){
+  var st=S.students.find(function(s){return s.id===sel});
+  if(!dr.hwtext||!dr.hwtext.trim()){alert('Write homework first');return}
+  var groups=[['hw','\u{1F4DD} HOMEWORK'],['wk','\u2705 COVERED IN TODAY\'S CLASS'],['ts','\u{1F4CA} TEST']],photos=[];
+  groups.forEach(function(g){
+   var have=slotsOf(g[0]).filter(function(s){return phv(s)});
+   have.forEach(function(s,i){photos.push([g[1]+(have.length>1?' ('+(i+1)+'/'+have.length+')':''),phv(s)])});
+  });
+  var text=hwMessage(st);
+  dr.hwsent=Date.now();doSave();
+  if(!photos.length){setTimeout(function(){waOpen(st,text)},500);return}
+  var cols=3,tw=350,th=280,gap=30,rows=Math.ceil(photos.length/cols);
+  var canvas=document.createElement('canvas');
+  canvas.width=1200;canvas.height=70+rows*(th+60);
+  var ctx=canvas.getContext('2d');
+  ctx.fillStyle='#1f5f4a';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#fff';ctx.font='bold 20px Arial';
+  ctx.fillText('\u{1F4DA} TUITION REPORT - '+st.name+' (Class '+st.cls+') | '+fmt(date),20,30);
+  for(var i=0;i<photos.length;i++){
+   var x=20+(i%cols)*(tw+gap),y=70+Math.floor(i/cols)*(th+60);
+   ctx.fillStyle='#fff';ctx.font='bold 18px Arial';ctx.fillText(photos[i][0],x,y);
+   ctx.fillStyle='#164a39';ctx.fillRect(x,y+20,tw,th);
+   var img=await loadImg(photos[i][1]);
+   if(img){var k=Math.min(tw/img.width,th/img.height),w=img.width*k,h=img.height*k;ctx.drawImage(img,x+(tw-w)/2,y+20+(th-h)/2,w,h)}
+  }
+  canvas.toBlob(async function(blob){
+   var file=new File([blob],'tuition_report_'+date+'.png',{type:'image/png'});
+   try{
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+     await navigator.share({files:[file],title:'Tuition Report',text:text});
+    }else{
+     dlFile('tuition_report_'+date+'.png',blob);
+     waOpen(st,text);
+    }
+   }catch(e){console.log('Share failed or cancelled')}
   });
  };
-
  // the first page was drawn before this file loaded: draw it once more so all add-ons show up
  try{if(typeof draw==='function'&&!dirty)draw()}catch(e){}
 })();
