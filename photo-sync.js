@@ -7,7 +7,7 @@
       name can be edited too.
    4) "Notify parent" WhatsApp message is in Hinglish and names every child of the same parents.
    5) Syllabus tab: a card to record school test (PT) marks for each student.
-   6) "Preview parent app" button (Students tab and Today's Entry): opens the parent app
+   6) "Preview" button on every student in the Students tab: opens the parent app
       on top of the teacher app, exactly as the parent sees it.
    7) Photos (homework / classwork / test): up to 6 photos in each box. "Camera" opens the
       camera directly (adds one photo), "Gallery / File" lets you pick many images at once.
@@ -24,7 +24,7 @@
  var host=document.getElementById('sy');
  if(host&&host.parentNode)host.parentNode.appendChild(span);
  span.onclick=function(){sync()};
- function st(t){span.textContent=t+' | v11'}
+ function st(t){span.textContent=t+' | v12'}
  function allKeys(){return idb().then(function(d){return new Promise(function(ok){var r=d.transaction('p').objectStore('p').getAllKeys();r.onsuccess=function(){ok(r.result||[])};r.onerror=function(){ok([])}})})}
  async function sync(){
   if(busy)return;
@@ -228,12 +228,6 @@
   var h=_vst.apply(this,arguments);
   if(typeof h!=='string')return h;
   return h.replace(/(<button class="sm" data-pcp="([^"]+)">Copy link<\/button>)/g,function(a,b,id){return b+'<button class="sm" data-pvw="'+id+'">\u{1F441}\uFE0F Preview</button>'});
- };
- var _vet=window.vEntry;
- if(_vet)window.vEntry=function(){
-  var h=_vet.apply(this,arguments);
-  if(typeof h!=='string')return h;
-  return h.replace(/(<button class="sm" id="pn"[^>]*>[^<]*<\/button>)/,function(a,b){return b+pvBtn(sel,'margin-top:8px;width:100%')});
  };
  async function pvOpen(id){
   var st=(S.students||[]).find(function(x){return x.id===id});
