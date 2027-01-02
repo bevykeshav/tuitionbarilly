@@ -17,6 +17,7 @@
       date sheets (all dates over) go into a closed "Old" box. Nothing is deleted. Old syllabus
       stops showing in the daily message, quick homework, PDF and timetable, and the parent
       app shows it under "Old syllabus".
+   10) Top bar: the clock, "Install App" and "Desktop/Phone mode" buttons are hidden.
    Also: a "Parent view" button in the top bar (next to Phone mode / Desktop mode).
    It only adds to the app, nothing else changes. */
 (function(){
@@ -29,7 +30,7 @@
  var host=document.getElementById('sy');
  if(host&&host.parentNode)host.parentNode.appendChild(span);
  span.onclick=function(){sync()};
- function st(t){span.textContent=t+' | v14'}
+ function st(t){span.textContent=t+' | v15'}
  function allKeys(){return idb().then(function(d){return new Promise(function(ok){var r=d.transaction('p').objectStore('p').getAllKeys();r.onsuccess=function(){ok(r.result||[])};r.onerror=function(){ok([])}})})}
  async function sync(){
   if(busy)return;
@@ -445,6 +446,10 @@
  }
  var _drawO=window.draw;
  window.draw=function(){var r=_drawO.apply(this,arguments);try{oldSections()}catch(e){}return r};
+ // ---- Top bar: hide the clock, "Install App" and "Desktop mode / Phone mode" ----
+ var hideSt=document.createElement('style');
+ hideSt.textContent='#clk,#ib,#md{display:none!important}#sy{margin-left:0!important}';
+ document.head.appendChild(hideSt);
  // the first page was drawn before this file loaded: draw it once more so all add-ons show up
  try{if(typeof draw==='function'&&!dirty)draw()}catch(e){}
 })();
